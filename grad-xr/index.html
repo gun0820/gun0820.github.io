@@ -1138,7 +1138,7 @@ function build(){
    if(soilU.uHT.value)soilU.uHT.value.dispose();
    const tex=new THREE.DataTexture(ht,nx+1,nz+1,THREE.RGBAFormat,THREE.FloatType);tex.magFilter=tex.minFilter=THREE.NearestFilter;tex.needsUpdate=true;
    soilU.uHT.value=tex;soilU.uTx.value.set(1/(nx+1),1/(nz+1),W/nx,D/nz);
-   const m=new THREE.Mesh(g,soilMat);m.frustumCulled=false;roomGroup.add(m);
+   const m=new THREE.Mesh(g,soilMat);m.frustumCulled=false;m.userData.wall=true;roomGroup.add(m);
    soilU.uSp.value=maxd/6;soilU.uRmax.value=Math.hypot(hw,hd);
   }
 
