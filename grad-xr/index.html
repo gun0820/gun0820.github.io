@@ -1927,7 +1927,47 @@ for(var i=0;i<2;i++){
   dF.add(cc); ctrls.push(cc);
 }
 var _o=new THREE.Vector3(),_d=new THREE.Vector3(),_ab=new THREE.Vector3(),_ao=new THREE.Vector3(),_p=new THREE.Vector3();
+/* ---------- 頭顯內的播放面板：2026-12-12 Kurt「還要做一個播放暫停 的功能鍵 當我點開APP時候我按播放鍵才播放 然後還需要一個可以從頭播放的」
+   面板固定在觀眾起始位置前方 0.55 公尺、腰的高度；用控制器射線指著按扳機（或手勢捏合）。
+   控制器實體鍵：A／X＝播放／暫停，B／Y＝從頭播放。暫停時面板全亮，播放中變淡。 ---------- */
+var pcv=document.createElement('canvas');pcv.width=640;pcv.height=220;var pctx=pcv.getContext('2d');
+var ptex=new THREE.CanvasTexture(pcv);
+var pMat=new THREE.MeshBasicMaterial({map:ptex,transparent:true,opacity:1,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
+var panel=new THREE.Mesh(new THREE.PlaneGeometry(0.50,0.172),pMat);
+panel.position.set(0,1.0,-0.55);panel.rotation.x=-0.45;panel.renderOrder=1000;panel.visible=false;
+var _pDrawn='';
+function drawPanel(){
+  var k=(playing?'1':'0');if(k===_pDrawn)return;_pDrawn=k;
+  var c=pctx;c.clearRect(0,0,640,220);
+  function btnR(x,label){c.fillStyle='rgba(20,20,22,0.82)';c.beginPath();c.moveTo(x+24,10);c.arcTo(x+300,10,x+300,210,24);c.arcTo(x+300,210,x,210,24);c.arcTo(x,210,x,10,24);c.arcTo(x,10,x+300,10,24);c.fill();
+    c.strokeStyle='rgba(235,235,230,0.85)';c.lineWidth=4;c.stroke();c.fillStyle='#f2f0ea';c.font='bold 64px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(label,x+150,112);}
+  btnR(10,playing?'❚❚ 暫停':'▶ 播放');btnR(330,'⟲ 從頭');
+  ptex.needsUpdate=true;
+}
+function togglePlay(){if(T>=TOTAL){T=0;}playing=!playing;if(playing)FOR.audio();}
+function restart(){T=0;lastTS=0;playing=true;try{MUSIC.currentTime=0;}catch(e){}FOR.audio();}
+var _pinv=new THREE.Matrix4(),_po=new THREE.Vector3(),_pd=new THREE.Vector3();
+function panelHit(c){
+  if(!panel.visible)return false;
+  /* 控制器與面板都掛在同一個架子上：用架子內的座標算，不受目前畫哪一段影響 */
+  _po.setFromMatrixPosition(c.matrix);_pd.set(0,0,-1).transformDirection(c.matrix);
+  panel.updateMatrix();_pinv.copy(panel.matrix).invert();
+  _po.applyMatrix4(_pinv);_pd.transformDirection(_pinv);
+  if(Math.abs(_pd.z)<1e-4)return false;var s=-_po.z/_pd.z;if(s<0||s>3)return false;
+  var x=_po.x+_pd.x*s,y=_po.y+_pd.y*s;
+  if(Math.abs(y)>0.086||Math.abs(x)>0.25)return false;
+  if(x<0)togglePlay();else restart();
+  return true;
+}
+var _btnPrev={};
+function pollButtons(){
+  var s=RR.xr.getSession&&RR.xr.getSession();if(!s)return;
+  for(var i=0;i<s.inputSources.length;i++){var g=s.inputSources[i].gamepad;if(!g)continue;
+    var a=!!(g.buttons[4]&&g.buttons[4].pressed),b=!!(g.buttons[5]&&g.buttons[5].pressed),pv=_btnPrev[i]||{};
+    if(a&&!pv.a)togglePlay();if(b&&!pv.b)restart();_btnPrev[i]={a:a,b:b};}
+}
 function onSelect(e){
+  if(panelHit(e.target))return;
   FOR.audio();
   if(T<FOR_START+FOR.T_LASER)return;                 /* 雷射線還沒出現 */
   var c=e.target;
@@ -1967,7 +2007,8 @@ var MR=window.__MR_MODE===true;
    檔案 rock_music_loop.m4a 已把尾端 2 秒與開頭 2 秒交叉淡化，循環接縫聽不出來；進入頭顯就開始、一直循環到離開 ---------- */
 var MUSIC=new Audio('rock_music_loop.m4a');MUSIC.preload='auto';MUSIC.loop=true;
 function syncMusic(t,on){
-  if(window.__XRON||on){if(MUSIC.paused){var p=MUSIC.play();if(p&&p.catch)p.catch(function(){});}}
+  /* 播放中一直循環；按暫停時音樂跟著停 */
+  if(on){if(MUSIC.paused){var p=MUSIC.play();if(p&&p.catch)p.catch(function(){});}}
   else if(!MUSIC.paused)MUSIC.pause();
 }
 var session=null;
@@ -1982,7 +2023,8 @@ btn.onclick=function(){
    .then(function(s){ try{if(s.updateTargetFrameRate)s.updateTargetFrameRate(72);}catch(e){}
      session=s; btn.textContent='離開頭顯';
      s.addEventListener('end',function(){session=null;btn.textContent='進入頭顯';window.__XRON=false;stand(false);playing=false;});
-     RR.xr.setSession(s).then(function(){window.__XRON=true;stand(true);T=0;playing=true;});
+     /* 進入後停在開頭，等觀眾按面板上的「播放」才開始 */
+     RR.xr.setSession(s).then(function(){window.__XRON=true;stand(true);T=0;playing=false;_pDrawn='';panel.visible=true;});
    },function(err){btn.textContent='進不去：'+err.name;});
 };
 
@@ -2034,6 +2076,14 @@ RR.setAnimationLoop(function(ts){
   if(playing){T+=dt;if(T>=TOTAL){T=TOTAL;playing=false;}}
   syncMusic(T,playing);
   var xr=RR.xr.isPresenting;
+  if(xr){
+    pollButtons();
+    /* 面板與控制器射線跟著目前在畫的那一段走（兩段各自一個場景） */
+    var rig=T<FOR_START?dR:dF;
+    if(panel.parent!==rig)rig.add(panel);
+    for(var ci=0;ci<ctrls.length;ci++)if(ctrls[ci].parent!==rig)rig.add(ctrls[ci]);
+    drawPanel();pMat.opacity=playing?0.35:1;
+  }
   window.__XRON=xr;
   RR.autoClear=true;
   if(T<ROCK_END){

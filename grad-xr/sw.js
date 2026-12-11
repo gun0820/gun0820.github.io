@@ -1,5 +1,5 @@
 /* 畢業製作｜頭顯 App 離線快取（由 build_pwa.py 填入版本與檔案清單） */
-var CACHE='grad-xr-v5-20261212-mr';
+var CACHE='grad-xr-v6-20261212-panel';
 var FILES=["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "three.min.js", "furniture_tw90.js", "rock_web3.mp4", "rock_music_loop.m4a", "model/boulder_01/boulder_01.wasm", "model/boulder_01/boulder_01_2k.gltf", "model/boulder_01/textures/boulder_01_arm_2k.jpg", "model/boulder_01/textures/boulder_01_diff_2k.jpg", "model/boulder_01/textures/boulder_01_nor_gl_2k.jpg", "model/namaqualand_boulder_03/namaqualand_boulder_03.wasm", "model/namaqualand_boulder_03/namaqualand_boulder_03_2k.gltf", "model/namaqualand_boulder_03/textures/namaqualand_boulder_03_arm_2k.jpg", "model/namaqualand_boulder_03/textures/namaqualand_boulder_03_diff_2k.jpg", "model/namaqualand_boulder_03/textures/namaqualand_boulder_03_nor_gl_2k.jpg"];
 
 self.addEventListener('install',function(e){
