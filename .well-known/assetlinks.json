@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.gun0820.twa",
+      "sha256_cert_fingerprints": [
+        "29:E4:E5:39:62:A0:FA:84:B1:E2:5F:60:91:CA:DC:E7:D6:09:C2:F5:63:04:5E:47:73:5F:7C:61:89:5C:F1:21"
+      ]
+    }
+  }
+]
