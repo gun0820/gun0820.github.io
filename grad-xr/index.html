@@ -1959,10 +1959,20 @@ if(!navigator.xr){btn.textContent='這個瀏覽器沒有 WebXR';btn.disabled=tru
 else navigator.xr.isSessionSupported('immersive-vr').then(function(ok){
   if(!ok){btn.textContent='沒有偵測到頭顯';btn.disabled=true;}
 });
+/* ---------- 岩石段音樂（2026-12-12 Kurt 試聽後選 A：《生活》原片開頭 0–40 秒，無說話；跟影像同時在 8 秒開始，檔尾已淡出） ---------- */
+var MUSIC=new Audio('rock_music.m4a');MUSIC.preload='auto';var MUS_AT=8.0;
+function syncMusic(t,on){
+  var d=MUSIC.duration||40,tgt=t-MUS_AT;
+  if(on&&tgt>=0&&tgt<d-0.05){
+    if(Math.abs(MUSIC.currentTime-tgt)>0.35&&!MUSIC.seeking){try{MUSIC.currentTime=tgt;}catch(e){}}
+    if(MUSIC.paused){var p=MUSIC.play();if(p&&p.catch)p.catch(function(){});}
+  }else if(!MUSIC.paused)MUSIC.pause();
+}
 var session=null;
 btn.onclick=function(){
   if(!navigator.xr)return;
   try{ROCK.video.play().then(function(){ROCK.video.pause();},function(){});}catch(e){}
+  try{MUSIC.play().then(function(){MUSIC.pause();},function(){});}catch(e){}
   FOR.audio();
   if(session){session.end();return;}
   try{RR.xr.setFramebufferScaleFactor(window.__LITE.fb);RR.xr.setFoveation(window.__LITE.fov);}catch(e){}
@@ -2020,6 +2030,7 @@ var _v=new THREE.Vector3(),_q=new THREE.Quaternion(),_s=new THREE.Vector3();
 RR.setAnimationLoop(function(ts){
   var dt=lastTS?Math.min(0.1,(ts-lastTS)/1000):0; lastTS=ts;
   if(playing){T+=dt;if(T>=TOTAL){T=TOTAL;playing=false;}}
+  syncMusic(T,playing);
   var xr=RR.xr.isPresenting;
   window.__XRON=xr;
   RR.autoClear=true;
