@@ -1924,6 +1924,7 @@ for(var i=0;i<2;i++){
   var cc=RR.xr.getController(i);
   cc.add(new THREE.Line(rayGeo,rayMat));
   cc.addEventListener('selectstart',onSelect);
+  cc.addEventListener('squeezestart',function(){if(playing)togglePlay();});  /* 播放中按側邊握把＝暫停，面板跟著出現 */
   dF.add(cc); ctrls.push(cc);
 }
 var _o=new THREE.Vector3(),_d=new THREE.Vector3(),_ab=new THREE.Vector3(),_ao=new THREE.Vector3(),_p=new THREE.Vector3();
@@ -2082,7 +2083,7 @@ RR.setAnimationLoop(function(ts){
     var rig=T<FOR_START?dR:dF;
     if(panel.parent!==rig)rig.add(panel);
     for(var ci=0;ci<ctrls.length;ci++)if(ctrls[ci].parent!==rig)rig.add(ctrls[ci]);
-    drawPanel();pMat.opacity=playing?0.35:1;
+    drawPanel();panel.visible=!playing;  /* 2026-12-12 Kurt「播放按鈕按完之後要消失 不要一直在」：播放中藏起來，暫停或播完才出現 */
   }
   window.__XRON=xr;
   RR.autoClear=true;
