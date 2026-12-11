@@ -68,7 +68,7 @@ button:hover{background:#322b27}
   <div id="marks"></div></div></div>
 </div>
 
-<script>(function(){var d={"keep": 0.1, "np": 100000, "oct": 3, "fb": 0.7, "fov": 1};try{Object.assign(d,JSON.parse(localStorage.getItem('grad_lite')||'{}'))}catch(e){}window.__LITE=d;window.__LITE_KEEP=d.keep;window.__LITE_NP=d.np;})();</script>
+<script>(function(){var d={"keep": 0.1, "np": 100000, "oct": 3, "fb": 0.7, "fov": 1};try{Object.assign(d,JSON.parse(localStorage.getItem('grad_lite')||'{}'))}catch(e){}window.__LITE=d;window.__LITE_KEEP=d.keep;window.__LITE_NP=d.np;window.__MR_MODE=localStorage.getItem('grad_mr')!=='0';})();</script>
 <script src="three.min.js"></script>
 <script src="furniture_tw90.js"></script>
 <script>
@@ -185,11 +185,11 @@ var ROCK_SH={
 '  vec3 recv=mix(vec3(0.16),mix(vec3(al),alb/max(uExp,0.01),0.5),0.28)*mix(1.0,ao,0.7);',
 '  col+=vid*recv*facing*vis*inb*uGain*uProj*uVidOK*mix(1.0,1.6,uBright);',
 '  col=1.0-exp(-1.15*max(col,0.0));',
-'  gl_FragColor=vec4(pow(col,vec3(1.0/2.2))*uFade,1.0);',
+'  gl_FragColor=vec4(pow(col,vec3(1.0/2.2)),uFade);',
 '}'
   ].join('\n')
 };
-function mkMat(){return new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,
+function mkMat(){return new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,transparent:true,
   uniforms:Object.assign({},U,{uDiff:{value:blank},uNor:{value:blank},uArm:{value:blank}}),
   vertexShader:ROCK_SH.vertexShader,fragmentShader:ROCK_SH.fragmentShader});}
 var pivot=new THREE.Group();scene.add(pivot);var rocks=[];
@@ -413,7 +413,7 @@ function frame(now){
   bgMat.uniforms.uBright.value=st.bright?1:0;bgMat.uniforms.uGlow.value=(st.proj&&vidReady)?1:0;
   /* 從投影機位置先算一張遠近圖，用來判斷哪裡被擋住 */
   if(rocks.length){pivot.updateMatrixWorld(true);renderer.setRenderTarget(shadowRT);renderer.setClearColor(white,1);renderer.clear();
-    scene.overrideMaterial=depthMat;renderer.render(scene,projCam);scene.overrideMaterial=null;renderer.setRenderTarget(null);}
+    scene.overrideMaterial=depthMat;var _xe=renderer.xr.enabled;renderer.xr.enabled=false;renderer.render(scene,projCam);renderer.xr.enabled=_xe;scene.overrideMaterial=null;renderer.setRenderTarget(null);}
   window.__frames=(window.__frames||0)+1;
 }
 /* 頭顯版：不自己跑迴圈、不自己畫到畫面上，交給外層的 XR 迴圈 */
@@ -476,7 +476,7 @@ void main(){
  vY=w.y/uRoom.y;gl_Position=vec4(w.x/uRoom.x*2.,w.z/uRoom.z*2.,1.-2.*clamp(vY,0.,1.),1.);}`,
 fragmentShader:`varying float vY;void main(){gl_FragColor=vec4(vY,vY,vY,1.);}`});
 const shCam=new THREE.Camera();shCam.layers.set(1);
-function renderShadow(){scene.overrideMaterial=shMat;renderer.setRenderTarget(shRT);renderer.setClearColor(0x000000,1);renderer.clear();renderer.render(scene,shCam);renderer.setRenderTarget(null);scene.overrideMaterial=null;renderer.setClearColor(0x070506,1)}
+function renderShadow(){scene.overrideMaterial=shMat;renderer.setRenderTarget(shRT);renderer.setClearColor(0x000000,1);renderer.clear();const _xe=renderer.xr.enabled;renderer.xr.enabled=false;renderer.render(scene,shCam);renderer.xr.enabled=_xe;renderer.setRenderTarget(null);scene.overrideMaterial=null;renderer.setClearColor(0x070506,1)}
 
 /* ---------- 牆、地、天花板：白牆 → 陶土色 → 濺上泥 → 沉入暗處 → 灰藍霧 ---------- */
 const wallU=Object.assign({uClay:{value:0},uMud:{value:0},uDim:{value:1},uHb:{value:1.6}},LU);
@@ -1006,7 +1006,7 @@ function build(){
   roomGroup=new THREE.Group();scene.add(roomGroup);shardGroup=new THREE.Group();roomGroup.add(shardGroup);
   const W=S.W,D=S.D,H=S.H,hw=W/2,hd=D/2,R=rng(20261205);
   wallU.uRoom.value.set(W,H,D);
-  const mk=(w,h,rx,ry,x,y,z)=>{const g=new THREE.PlaneGeometry(w,h);const m=new THREE.Mesh(g,wallMat);m.rotation.set(rx,ry,0);m.position.set(x,y,z);roomGroup.add(m)};
+  const mk=(w,h,rx,ry,x,y,z)=>{const g=new THREE.PlaneGeometry(w,h);const m=new THREE.Mesh(g,wallMat);m.rotation.set(rx,ry,0);m.position.set(x,y,z);m.userData.wall=true;roomGroup.add(m)};
   mk(W,D,-Math.PI/2,0,0,0,0);mk(W,D,Math.PI/2,0,0,H,0);
   mk(W,H,0,0,0,H/2,-hd);mk(W,H,0,Math.PI,0,H/2,hd);
   mk(D,H,0,Math.PI/2,-hw,H/2,0);mk(D,H,0,-Math.PI/2,hw,H/2,0);
@@ -1016,7 +1016,7 @@ function build(){
 
   LU.uRoom.value.set(W,H,D);
   /* ----- 天窗井 ----- */
-  {const dp=1.0,g=new THREE.BoxGeometry(W*.12,dp,D*.76);const m=new THREE.Mesh(g,skyMat);m.position.set(W*.30,H+dp/2,0);skyMat.uniforms.uTop.value=H+dp;roomGroup.add(m);skyMesh=m}
+  {const dp=1.0,g=new THREE.BoxGeometry(W*.12,dp,D*.76);const m=new THREE.Mesh(g,skyMat);m.position.set(W*.30,H+dp/2,0);skyMat.uniforms.uTop.value=H+dp;m.userData.wall=true;roomGroup.add(m);skyMesh=m}
 
   /* ----- 家具：有 furniture_tw90.js 就用它（台灣 90 年代家具），沒有就用臨時模型 ----- */
   furn=[];
@@ -1886,7 +1886,8 @@ window.__FOREST={scene:scene,camera:camera,S:S,T_END:T_END,T_LASER:T_LASER,
   setPx:function(px){ptU.uPx.value=px;disU.uPx.value=px;dustU.uPx.value=px},
   pose:function(p,q){camera.position.copy(p);camera.quaternion.copy(q)},
   touch:function(li,u,p){addTouch(li,u,0,Math.random()*1000);try{playTouch(li,p)}catch(e){}},
-  audio:function(){try{audioInit()}catch(e){}}};
+  audio:function(){try{audioInit()}catch(e){}},
+  hideRoom:function(){if(!roomGroup)return;roomGroup.traverse(o=>{if(o.userData.wall)o.visible=false});if(edgeBox)edgeBox.visible=false;if(shardGroup)shardGroup.visible=false}};
 })();
 
 </script>
@@ -1959,14 +1960,15 @@ if(!navigator.xr){btn.textContent='這個瀏覽器沒有 WebXR';btn.disabled=tru
 else navigator.xr.isSessionSupported('immersive-vr').then(function(ok){
   if(!ok){btn.textContent='沒有偵測到頭顯';btn.disabled=true;}
 });
-/* ---------- 岩石段音樂（2026-12-12 Kurt 試聽後選 A：《生活》原片開頭 0–40 秒，無說話；跟影像同時在 8 秒開始，檔尾已淡出） ---------- */
-var MUSIC=new Audio('rock_music.m4a');MUSIC.preload='auto';var MUS_AT=8.0;
+/* ---------- MR（穿透模式）：2026-12-12 Kurt「我要做成MR … 後面的動畫虛擬的房間拿掉 留其他動畫在真實空間中生長出來」 ----------
+   由外層設定 window.__MR_MODE=true 啟用（頭顯 App）；接 Link 的版本維持 VR。 */
+var MR=window.__MR_MODE===true;
+/* ---------- 音樂：Kurt 選 A（《生活》原片開頭 0–40 秒，無說話）；12-12 改為「音樂持續LOOP」，
+   檔案 rock_music_loop.m4a 已把尾端 2 秒與開頭 2 秒交叉淡化，循環接縫聽不出來；進入頭顯就開始、一直循環到離開 ---------- */
+var MUSIC=new Audio('rock_music_loop.m4a');MUSIC.preload='auto';MUSIC.loop=true;
 function syncMusic(t,on){
-  var d=MUSIC.duration||40,tgt=t-MUS_AT;
-  if(on&&tgt>=0&&tgt<d-0.05){
-    if(Math.abs(MUSIC.currentTime-tgt)>0.35&&!MUSIC.seeking){try{MUSIC.currentTime=tgt;}catch(e){}}
-    if(MUSIC.paused){var p=MUSIC.play();if(p&&p.catch)p.catch(function(){});}
-  }else if(!MUSIC.paused)MUSIC.pause();
+  if(window.__XRON||on){if(MUSIC.paused){var p=MUSIC.play();if(p&&p.catch)p.catch(function(){});}}
+  else if(!MUSIC.paused)MUSIC.pause();
 }
 var session=null;
 btn.onclick=function(){
@@ -1976,7 +1978,7 @@ btn.onclick=function(){
   FOR.audio();
   if(session){session.end();return;}
   try{RR.xr.setFramebufferScaleFactor(window.__LITE.fb);RR.xr.setFoveation(window.__LITE.fov);}catch(e){}
-  navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','hand-tracking']})
+  navigator.xr.requestSession(MR?'immersive-ar':'immersive-vr',{optionalFeatures:['local-floor','bounded-floor','hand-tracking']})
    .then(function(s){ try{if(s.updateTargetFrameRate)s.updateTargetFrameRate(72);}catch(e){}
      session=s; btn.textContent='離開頭顯';
      s.addEventListener('end',function(){session=null;btn.textContent='進入頭顯';window.__XRON=false;stand(false);playing=false;});
@@ -2037,12 +2039,13 @@ RR.setAnimationLoop(function(ts){
   if(T<ROCK_END){
     ROCK.update(T,playing);
     if(xr){var xc=RR.xr.getCamera(ROCK.camera);xc.matrixWorld.decompose(_v,_q,_s);ROCK.setCam(_v);}
-    RR.setClearColor(0x000000,1);
+    RR.setClearColor(0x000000,(MR&&xr)?0:1);
     RR.render(ROCK.scene,ROCK.camera);
   }else if(T<FOR_START){
-    RR.setClearColor(0x000000,1);
+    RR.setClearColor(0x000000,(MR&&xr)?0:1);
     RR.clear();
   }else{
+    if(MR&&xr)FOR.hideRoom();
     FOR.tick(dt);
     FOR.update(T-FOR_START);
     if(xr){
@@ -2051,9 +2054,9 @@ RR.setAnimationLoop(function(ts){
       var sub=c2.cameras&&c2.cameras[0];
       if(sub&&sub.viewport)FOR.setPx(sub.viewport.w*0.5*sub.projectionMatrix.elements[5]);
       var op=1-ss(FOR_START,FOR_START+2.2,T);
-      fade.visible=op>0.002; fadeMat.opacity=op;
+      fade.visible=!MR&&op>0.002; fadeMat.opacity=op;
     }else fade.visible=false;
-    RR.setClearColor(0x070506,1);
+    RR.setClearColor(0x070506,(MR&&xr)?0:1);
     RR.render(FOR.scene,FOR.camera);
   }
   if(!xr&&(ts|0)%4===0)hud();
