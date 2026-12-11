@@ -68,6 +68,7 @@ button:hover{background:#322b27}
   <div id="marks"></div></div></div>
 </div>
 
+<script>window.__LITE_KEEP=0.16;window.__LITE_NP=140000;</script>
 <script src="three.min.js"></script>
 <script src="furniture_tw90.js"></script>
 <script>
@@ -940,7 +941,12 @@ function PBuf(){let n=0,cap=1<<19,pos=new Float32Array(cap*3),st=new Float32Arra
     for(let k=0;k<3;k++){const a=A[k]*255,b=B[k]*255;ca[i+k]=a>255?255:a>0?a:0;cb[i+k]=b>255?255:b>0?b:0}
     an[n*4]=t0;an[n*4+1]=gt;an[n*4+2]=ga;an[n*4+3]=rd;mi[n*2]=size;mi[n*2+1]=amp;ty[n]=t;n++},
    count(){return n},
-   geo(){const g=new THREE.BufferGeometry();
+   geo(){if(window.__LITE_KEEP<1){const K=window.__LITE_KEEP,SC=Math.min(2.4,1/Math.sqrt(K));let m=0;
+      for(let j=0;j<n;j++){const h=Math.sin(j*12.9898)*43758.5453;if(h-Math.floor(h)>=K)continue;
+        pos.copyWithin(m*3,j*3,j*3+3);st.copyWithin(m*3,j*3,j*3+3);ca.copyWithin(m*3,j*3,j*3+3);cb.copyWithin(m*3,j*3,j*3+3);
+        an.copyWithin(m*4,j*4,j*4+4);mi.copyWithin(m*2,j*2,j*2+2);mi[m*2]*=SC;ty[m]=ty[j];m++}
+      console.log('LITE 點雲',n,'→',m);n=m;window.__LITE_KEEP=1}
+    const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.BufferAttribute(pos.slice(0,n*3),3));g.setAttribute('aStart',new THREE.BufferAttribute(st.slice(0,n*3),3));
     g.setAttribute('aColA',new THREE.BufferAttribute(ca.slice(0,n*3),3,true));g.setAttribute('aColB',new THREE.BufferAttribute(cb.slice(0,n*3),3,true));
     g.setAttribute('aAnim',new THREE.BufferAttribute(an.slice(0,n*4),4));g.setAttribute('aMisc',new THREE.BufferAttribute(mi.slice(0,n*2),2));g.setAttribute('aTy',new THREE.BufferAttribute(ty.slice(0,n),1));
@@ -1098,7 +1104,7 @@ function build(){
    const order=furn.map((f,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(RF()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
    order.forEach((fi,k)=>{furn[fi].ta=T_FURN+k*(8.5/order.length)});
    /* 粒子：細密、顏色取自當下的陶土色表面並帶受光明暗 */
-   const NP=Math.min(800000,Math.round(areaTot*9000));
+   const NP=Math.min(window.__LITE_NP||800000,Math.round(areaTot*9000));
    tris.forEach(t=>{const n=t.ar/areaTot*NP;let c=Math.floor(n)+(RF()<n%1?1:0);
     for(let i=0;i<c;i++){let r1=RF(),r2=RF();if(r1+r2>1){r1=1-r1;r2=1-r2}
       const px=t.a.x+(t.b.x-t.a.x)*r1+(t.c.x-t.a.x)*r2,py=t.a.y+(t.b.y-t.a.y)*r1+(t.c.y-t.a.y)*r2,pz=t.a.z+(t.b.z-t.a.z)*r1+(t.c.z-t.a.z)*r2;
@@ -1959,8 +1965,9 @@ btn.onclick=function(){
   try{ROCK.video.play().then(function(){ROCK.video.pause();},function(){});}catch(e){}
   FOR.audio();
   if(session){session.end();return;}
+  try{RR.xr.setFramebufferScaleFactor(0.8);RR.xr.setFoveation(1);}catch(e){}
   navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','hand-tracking']})
-   .then(function(s){
+   .then(function(s){ try{if(s.updateTargetFrameRate)s.updateTargetFrameRate(72);}catch(e){}
      session=s; btn.textContent='離開頭顯';
      s.addEventListener('end',function(){session=null;btn.textContent='進入頭顯';window.__XRON=false;stand(false);playing=false;});
      RR.xr.setSession(s).then(function(){window.__XRON=true;stand(true);T=0;playing=true;});

@@ -1,5 +1,5 @@
 /* 畢業製作｜頭顯 App 離線快取（由 build_pwa.py 填入版本與檔案清單） */
-var CACHE='grad-xr-v1-20261212';
+var CACHE='grad-xr-v2-20261212-lite';
 var FILES=["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "three.min.js", "furniture_tw90.js", "rock_web3.mp4", "model/boulder_01/boulder_01.wasm", "model/boulder_01/boulder_01_2k.gltf", "model/boulder_01/textures/boulder_01_arm_2k.jpg", "model/boulder_01/textures/boulder_01_diff_2k.jpg", "model/boulder_01/textures/boulder_01_nor_gl_2k.jpg", "model/namaqualand_boulder_03/namaqualand_boulder_03.wasm", "model/namaqualand_boulder_03/namaqualand_boulder_03_2k.gltf", "model/namaqualand_boulder_03/textures/namaqualand_boulder_03_arm_2k.jpg", "model/namaqualand_boulder_03/textures/namaqualand_boulder_03_diff_2k.jpg", "model/namaqualand_boulder_03/textures/namaqualand_boulder_03_nor_gl_2k.jpg"];
 
 self.addEventListener('install',function(e){
@@ -32,6 +32,14 @@ function rangeResponse(req,resp){
 self.addEventListener('fetch',function(e){
   var req=e.request; if(req.method!=='GET')return;
   var url=new URL(req.url); if(url.origin!==location.origin)return;
+  /* 頁面本身先走網路（有網路就拿最新版），斷線才用快取 */
+  if(req.mode==='navigate'){
+    e.respondWith(fetch(req).then(function(r){
+      if(r.ok){var cp=r.clone();caches.open(CACHE).then(function(c){c.put('index.html',cp);});}
+      return r;
+    }).catch(function(){return caches.match('index.html',{ignoreSearch:true});}));
+    return;
+  }
   e.respondWith(caches.open(CACHE).then(function(c){
     return c.match(req,{ignoreSearch:true}).then(function(hit){
       if(hit) return req.headers.has('range')?rangeResponse(req,hit):hit;
